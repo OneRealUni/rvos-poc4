@@ -1,7 +1,10 @@
 # RVOS POC4 -- status and how to run it
 
-POC4 is POC3 with a new UI. The reasoning pipeline, the loaders, the web
-route and the CI are unchanged (see CLAUDE.md).
+POC4 began as POC3 with a new UI. Sprint 1 then added a provisional
+research-quality Scorecard (a separate Haiku classifier, `scorecard.py`) and
+moved the `/analyse` Report into its own module (`report.py`). The reasoning
+pipeline and the loaders are otherwise unchanged, and the reasoning core is now
+frozen (see CLAUDE.md).
 
 ## What's new in POC4
 - A dark-first page (with a light variant that follows your system setting)
@@ -15,6 +18,11 @@ route and the CI are unchanged (see CLAUDE.md).
 - The page and the written report now say when a paper is longer than the
   12,000 characters that are assessed. The `/analyse` response gains one
   field, `truncated`; its other fields are the same as in POC3.
+- A provisional research-quality **Scorecard** is shown alongside the Verdict
+  (a separate Haiku classifier). It degrades to an "unavailable" card and never
+  breaks `/analyse`, and its scores are labelled provisional until validated.
+- The `/analyse` Report is assembled by its own module (`report.py`), pinned to
+  a recorded sample by a parity test.
 
 ## Setup (about 5 minutes)
 
@@ -142,7 +150,7 @@ Anthropic credit and OpenAlex quota. CI has neither, so there they skip.
 `test_repo_hygiene.py` need no API key or NDA files (`test_loading.py`
 generates tiny PDF/DOCX files on the fly; `test_app.py` replaces the
 pipeline with a fake; `test_pipeline_offline.py` mocks the model and
-OpenAlex). CI shows 67 passed and 5 skipped. `test_rvos_poc.py` calls the
+OpenAlex). CI shows 140 passed and 5 skipped. `test_rvos_poc.py` calls the
 live Anthropic and OpenAlex APIs and needs two local NDA fixture papers: set
 their paths in `.env` as `RVOS_FIXTURE_OVERLAP` (a near-duplicate of a
 published paper) and `RVOS_FIXTURE_NOVEL` (unpublished work), relative to
@@ -160,5 +168,5 @@ Terminology (load vs. extract, paper text, verdict) is defined in
 CONTEXT.md. The history of POC3, including three code-review hand-overs and
 the OpenAlex incident, is in Docs/review/POC3_handover.md; the POC4 handover is HANDOVER.md. The findings register and fix plan
 (`Docs/review/`) list what is fixed and what is still open, for
-example verdict length (F7), temperature (F6) and the 12,000-character
-truncation (D1).
+example verdict length (F7) and the 12,000-character truncation (D1);
+temperature (F6) is now closed as a frozen policy.

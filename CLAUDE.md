@@ -48,7 +48,11 @@ Standing rules from the owner (see HANDOVER.md).
   parameter, so a failing request can't put it in a traceback.
 
 ## Current state
-POC4 is POC3 plus a new UI. POC3 (the reasoning pipeline, PDF/DOCX/TXT
+POC4 began as POC3 plus a new UI; Sprint 1 then hardened it with a separate
+Scorecard classifier (`scorecard.py`, ADR-002), a dedicated Report module
+(`report.py`), tracked git hooks (`.githooks/`) and three retro guardrails, and
+the reasoning core is now **frozen** (see Git and test hygiene). `main` is at
+`a685715`. POC3 (the reasoning pipeline, PDF/DOCX/TXT
 loading, CI, the demo web UI, and three code-review hand-overs) is the
 baseline (the first commit): rvos-poc3 `main` at `d51193d` (tag `poc3-complete`)
 with the NDA fixture names redacted (`test_rvos_poc.py` reads its fixture paths
@@ -69,9 +73,14 @@ Docs/review/ (findings register and fix plan).
   extract_claim response validation, test_pipeline_offline.py); an OpenAlex
   API key sent as a header, with retry on 429/500/503/504. Findings F1-F17
   and their fixes are in Docs/review/.
-- POC4 UI (this increment): see below.
+- POC4 UI: the new demo UI + "Show details" toggle (shipped; detailed below).
+- POC4 Sprint 1 (hardening): the provisional research Scorecard
+  (`scorecard.py`, ADR-002; Haiku 5.5, thinking disabled), the Report module
+  (`report.py`, `build_report`), tracked git hooks + three retro guardrails, and
+  a recorded sample pinned by a parity test. Reasoning core frozen; merged to
+  `main` (`a685715`). Open findings are tracked in Jira (project RT).
 
-## Current increment (POC4: new UI + details toggle)
+## POC4 UI increment (shipped)
 Front-end only, a demo for a PhD-researcher persona, not a production
 interface.
 1. `static/index.html` only: plain HTML/CSS/vanilla JS, no framework, no
@@ -100,20 +109,23 @@ interface.
    text. Behaviour is checked in a real browser against a stubbed pipeline
    (there is no JS test runner, by design).
 
-## Explicit non-goals for this increment
+## Non-goals of the POC4 UI increment (historical)
 - No production concerns: no auth, no multi-user handling, no
   deployment pipeline, no scalability work. This is a demo, not a
   release.
-- No fix for the untested "insufficient evidence" verdict path (F12) --
-  logged, deliberately deferred, decide later.
+- (At the time) no fix for the untested "insufficient evidence" verdict path
+  (F12) -- since **CLOSED**: that path is now tested.
 - No new agents, no batch/multi-paper processing.
 - No change to extract_claim, search_openalex, judge_novelty, or
   load_paper_text's existing behaviour.
-- Open, to be fixed in later POC4 increments rather than this UI one: F6
-  (temperature), F7 (verdict length), F12 (insufficient-evidence test), F15
-  (citation numbering duplicated in run() and app.py), D1 (12,000-character
-  truncation), D2 (retrieval relevance). See Docs/review/. Each gets its own
-  increment and commit, with the owner's approval first.
+- Findings status (updated 2026-11-25). **CLOSED:** F6 temperature (frozen
+  policy, not implementable -- sampling params return HTTP 400; determinism
+  comes from record/replay, never a setting), F12 insufficient-evidence (now
+  tested), F15 citation numbering (shared `numbered_related`). **OPEN:** F7
+  verdict length (Jira RT-7), D1 12,000-char truncation (RT-3), D2 retrieval
+  relevance (RT-4) -- the last two fold into the RAG epic (RT-1). See
+  Docs/review/. Each gets its own increment and commit, with the owner's
+  approval first.
 
 ## Known constraint CI must respect
 Docs/Test/* is gitignored (NDA fixtures in any format), not present in CI.
@@ -122,8 +134,10 @@ test_rvos_poc.py already skips cleanly (not crashes) when they're missing
 SKIPPED, not PASSED — that's expected, not a bug. test_loading.py uses
 synthetic files generated in tmp_path, test_pipeline_offline.py mocks the
 model and OpenAlex, and test_app.py fakes the graph, so all three PASS in CI.
-At POC4 CI should show 67 passed, 5 skipped (the fifth skip is the
-test_repo_hygiene.py scan, which needs `.env`). CI verifies the code
+At POC4 Sprint 2 CI should show 140 passed, 5 skipped -- the five skips are the
+four live reasoning tests plus the forbidden-terms scan in test_repo_hygiene.py
+(both need `.env`; that file's other test runs in CI). Locally
+`pytest -m "not live"` shows 141 passed (the four live tests deselected). CI verifies the code
 imports, lints cleanly, loads PDF/DOCX/txt correctly, and that the web
 routes behave; it does not verify reasoning correctness. No
 ANTHROPIC_API_KEY secret is set: the workflow still passes
