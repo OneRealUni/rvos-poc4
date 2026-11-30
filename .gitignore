@@ -106,6 +106,9 @@ HANDOVER.md
 # Local mirror of Claude's internal memory (holds Vercel scope, Jira cloudId): local only
 Docs/Memory/
 
+# Coding & testing standards: internal craft rules, kept out of the public repo
+Docs/standards/
+
 # Project docs live in the private Google Drive folder, not the public repo (decision B, mid-setup).
 # Ignore the whole Docs/ tree. Already-tracked Docs/review stays tracked until explicitly retracted
 # with `git rm --cached`. ADR-001 still says specs/ADRs belong in GitHub — revisit after setup.

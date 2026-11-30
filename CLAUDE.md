@@ -6,6 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - State assumptions explicitly; if uncertain, ask rather than guess.
 - Minimum code that solves the problem — nothing speculative, no unrequested flexibility.
 - Touch only what the task requires; match existing style; don't "improve" unrelated code.
+- Follow the coding and testing standards in `Docs/standards/CODING_STANDARDS.md` and
+  `Docs/standards/TESTING_STANDARDS.md` (local, private, draft) for all new and changed code and
+  tests; `/code-review` reads them from the local working tree.
 - If you discover a defect or improvement beyond the current task's explicit
   scope while executing it -- even a clear one, even a security fix -- STOP,
   report what you found and how you'd fix it, and wait for instruction before
