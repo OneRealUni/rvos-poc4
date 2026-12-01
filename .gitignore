@@ -109,6 +109,10 @@ Docs/Memory/
 # Coding & testing standards: internal craft rules, kept out of the public repo
 Docs/standards/
 
+# RT-58 variance artifacts: captured scorer inputs (third-party abstracts intact)
+# and the measured run-to-run distribution. Local only; never committed or deployed.
+Docs/variance/
+
 # Project docs live in the private Google Drive folder, not the public repo (decision B, mid-setup).
 # Ignore the whole Docs/ tree. Already-tracked Docs/review stays tracked until explicitly retracted
 # with `git rm --cached`. ADR-001 still says specs/ADRs belong in GitHub — revisit after setup.
