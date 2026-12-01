@@ -137,10 +137,11 @@ test_rvos_poc.py already skips cleanly (not crashes) when they're missing
 SKIPPED, not PASSED — that's expected, not a bug. test_loading.py uses
 synthetic files generated in tmp_path, test_pipeline_offline.py mocks the
 model and OpenAlex, and test_app.py fakes the graph, so all three PASS in CI.
-At POC4 Sprint 2 CI should show 140 passed, 5 skipped -- the five skips are the
-four live reasoning tests plus the forbidden-terms scan in test_repo_hygiene.py
-(both need `.env`; that file's other test runs in CI). Locally
-`pytest -m "not live"` shows 141 passed (the four live tests deselected). CI verifies the code
+At POC4 Sprint 2 CI should show 157 passed, 6 skipped -- the six skips are the
+five live tests (the four reasoning tests plus the RT-58 variance measurement in
+test_variance_live.py) plus the forbidden-terms scan in test_repo_hygiene.py
+(all need `.env`; that file's other test runs in CI). Locally
+`pytest -m "not live"` shows 158 passed (the five live tests deselected). CI verifies the code
 imports, lints cleanly, loads PDF/DOCX/txt correctly, and that the web
 routes behave; it does not verify reasoning correctness. No
 ANTHROPIC_API_KEY secret is set: the workflow still passes
