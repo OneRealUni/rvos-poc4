@@ -104,6 +104,12 @@
       }
     ],
     "caveat": "This paper was truncated: only the first 12,000 characters were scored, so later sections may be missed.",
-    "truncated": true
+    "truncated": true,
+    "provenance": {
+      "model": "claude-haiku-5-5",
+      "scorer_version": "1.0",
+      "prompt_sha256": null,
+      "evidence_ids": []
+    }
   }
 }

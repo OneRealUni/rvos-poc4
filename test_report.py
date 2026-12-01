@@ -42,6 +42,12 @@ FAKE_CARD = {
     "criteria": [],
     "caveat": "",
     "truncated": False,
+    "provenance": {
+        "model": "claude-haiku-5-5",
+        "scorer_version": "1.0",
+        "prompt_sha256": None,
+        "evidence_ids": [],
+    },
 }
 
 

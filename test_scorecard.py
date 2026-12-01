@@ -215,3 +215,64 @@ def test_the_scorer_calls_the_haiku_model(monkeypatch):
     monkeypatch.setattr(sc.client.messages, "create", fake_create)
     sc.build_scorecard(EXTRACTED, RELATED_RICH, "some paper text", False)
     assert seen["model"] == "claude-haiku-5-5"
+
+
+# ---------------------------------------------------------------------------
+# provenance (RT-57): how the score was produced -- safe fields only
+# ---------------------------------------------------------------------------
+
+
+def test_a_scored_card_carries_provenance_with_the_four_safe_fields(monkeypatch):
+    card = _build(monkeypatch, '{"originality": 3, "methodology": 3, "ethics": 3}')
+    prov = card["provenance"]
+    assert set(prov) == {"model", "scorer_version", "prompt_sha256", "evidence_ids"}
+    assert prov["model"] == "claude-haiku-5-5"
+    assert prov["scorer_version"] == sc.SCORER_VERSION
+    # a SHA-256 hex digest of the prompt -- never the prompt itself
+    assert isinstance(prov["prompt_sha256"], str) and len(prov["prompt_sha256"]) == 64
+
+
+def test_evidence_ids_are_exactly_the_related_works_that_had_abstracts(monkeypatch):
+    # RELATED_RICH: W1 has an abstract, W2's is empty -> only W1 is evidence.
+    card = _build(monkeypatch, '{"originality": 3, "methodology": 3, "ethics": 3}')
+    assert card["provenance"]["evidence_ids"] == ["https://openalex.org/W1"]
+
+
+def test_the_unavailable_card_carries_provenance_with_null_hash_and_no_evidence(monkeypatch):
+    def boom():
+        raise RuntimeError("scorer down: secret-host refused")
+
+    card = _build(monkeypatch, boom)
+    assert card["available"] is False
+    prov = card["provenance"]
+    assert prov["model"] == "claude-haiku-5-5"
+    assert prov["scorer_version"] == sc.SCORER_VERSION
+    assert prov["prompt_sha256"] is None  # no prompt was successfully scored
+    assert prov["evidence_ids"] == []
+
+
+def test_scored_and_unavailable_cards_share_the_same_provenance_keys(monkeypatch):
+    # Shape parity: the response shape is invariant whether the scorer ran or not.
+    scored = _build(monkeypatch, '{"originality": 3, "methodology": 3, "ethics": 3}')
+    assert set(scored["provenance"]) == set(sc.unavailable_scorecard(False)["provenance"])
+
+
+def test_the_prompt_hash_is_deterministic_and_never_exposes_the_prompt():
+    prompt = sc._prompt(EXTRACTED, RELATED_RICH, "SENSITIVE paper body")
+    first, second = sc._prompt_sha256(prompt), sc._prompt_sha256(prompt)
+    assert first == second  # pure: no clock, no randomness
+    assert len(first) == 64 and all(c in "0123456789abcdef" for c in first)
+    assert "SENSITIVE" not in first  # the paper text can never leak through the hash
+
+
+# Golden hash FROZEN for scorer_version "1.0", from a tiny synthetic input (no
+# abstracts, no NDA text). If the prompt string changes, this fails until
+# SCORER_VERSION is bumped and the literal is regenerated -- provenance can never
+# go stale silently (RT-57 Seam 2, user story 11).
+_GUARD_PROMPT_SHA256_V1_0 = "fec314ef69cc13ecb44ec27d2c2f8f81666433d02aafb9c4b9ba10ea5dcc9b98"
+
+
+def test_the_scoring_prompt_is_frozen_against_its_version():
+    assert sc.SCORER_VERSION == "1.0"
+    frozen = sc._prompt_sha256(sc._prompt({"claim": "c", "method": "m", "result": "r"}, [], "x"))
+    assert frozen == _GUARD_PROMPT_SHA256_V1_0

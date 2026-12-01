@@ -17,6 +17,7 @@ Imports the shared Anthropic client and response reader from rvos_poc WITHOUT
 modifying it; the reasoning core stays frozen (see ADR-002).
 """
 
+import hashlib
 import json
 import logging
 
@@ -25,6 +26,10 @@ from rvos_poc import MAX_PAPER_CHARS, _response_text, client
 log = logging.getLogger("uvicorn.error")
 
 MODEL = "claude-haiku-5-5"
+# Bump on ANY change to the prompt text or the scoring logic. The offline
+# golden-hash guard in test_scorecard.py fails if the prompt changes without a
+# bump, so provenance can never silently go stale (RT-57, ADR-004).
+SCORER_VERSION = "1.0"
 SCALE = 5
 
 # Fixed, non-model text. The scorer never echoes model prose into the card.
@@ -80,7 +85,27 @@ Return ONLY valid JSON with integer keys originality, methodology, ethics, each 
 """
 
 
-def _model_scores(extracted, related, paper_text) -> dict:
+def _prompt_sha256(prompt: str) -> str:
+    """SHA-256 of the exact scorer prompt. Fingerprints what was scored without
+    exposing it -- the prompt embeds paper text, so only the hash is ever
+    returned or logged (RT-57, ADR-004)."""
+    return hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+
+
+def _provenance(prompt_sha256: str | None, evidence_ids: list[str]) -> dict:
+    """How a score was produced -- safe fields only (model, scorer version,
+    prompt hash, the public OpenAlex ids of the evidence the scorer saw). The
+    same keys appear on the scored and the unavailable card so the response
+    shape never changes."""
+    return {
+        "model": MODEL,
+        "scorer_version": SCORER_VERSION,
+        "prompt_sha256": prompt_sha256,
+        "evidence_ids": evidence_ids,
+    }
+
+
+def _model_scores(prompt: str) -> dict:
     """Make the single Haiku call and return validated 0-5 integer scores.
 
     Raises on any malformed/out-of-range response; the caller degrades
@@ -94,7 +119,7 @@ def _model_scores(extracted, related, paper_text) -> dict:
         model=MODEL,
         max_tokens=200,
         thinking={"type": "disabled"},
-        messages=[{"role": "user", "content": _prompt(extracted, related, paper_text)}],
+        messages=[{"role": "user", "content": prompt}],
     )
     text = _response_text(resp).replace("```json", "").replace("```", "").strip()
     parsed = json.loads(text)
@@ -129,6 +154,7 @@ def unavailable_scorecard(truncated: bool) -> dict:
         ],
         "caveat": _UNAVAILABLE_CAVEAT,
         "truncated": truncated,
+        "provenance": _provenance(None, []),
     }
 
 
@@ -138,8 +164,9 @@ def build_scorecard(extracted: dict, related: list, paper_text: str, truncated: 
     Never raises: a model or parse failure returns an "unavailable" card so one
     optional signal cannot break /analyse. Logs the failure type only -- never a
     secret, the paper text, or the model's words."""
+    prompt = _prompt(extracted, related, paper_text)
     try:
-        scores = _model_scores(extracted, related, paper_text)
+        scores = _model_scores(prompt)
     except Exception as e:  # noqa: BLE001 -- any scorer failure degrades, never breaks the Report
         log.error("Scorecard unavailable: %s", type(e).__name__)
         return unavailable_scorecard(truncated)
@@ -181,6 +208,7 @@ def build_scorecard(extracted: dict, related: list, paper_text: str, truncated: 
     if originality["state"] == "insufficient-evidence" or methodology["state"] == "insufficient-evidence":
         caveat_parts.append("Some criteria lacked enough evidence to score.")
 
+    evidence_ids = [w.get("id") for w in related if w.get("abstract")]
     return {
         "provisional": True,
         "scale": SCALE,
@@ -190,4 +218,5 @@ def build_scorecard(extracted: dict, related: list, paper_text: str, truncated: 
         "criteria": criteria,
         "caveat": " ".join(caveat_parts),
         "truncated": truncated,
+        "provenance": _provenance(_prompt_sha256(prompt), evidence_ids),
     }
