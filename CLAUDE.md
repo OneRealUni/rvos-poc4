@@ -55,7 +55,7 @@ POC4 began as POC3 plus a new UI; Sprint 1 then hardened it with a separate
 Scorecard classifier (`scorecard.py`, ADR-002), a dedicated Report module
 (`report.py`), tracked git hooks (`.githooks/`) and three retro guardrails, and
 the reasoning core is now **frozen** (see Git and test hygiene). `main` is at
-`a685715`. POC3 (the reasoning pipeline, PDF/DOCX/TXT
+`cf2e4ed` (POC4 Sprint 2 determinism merged). POC3 (the reasoning pipeline, PDF/DOCX/TXT
 loading, CI, the demo web UI, and three code-review hand-overs) is the
 baseline (the first commit): rvos-poc3 `main` at `d51193d` (tag `poc3-complete`)
 with the NDA fixture names redacted (`test_rvos_poc.py` reads its fixture paths
@@ -82,6 +82,16 @@ Docs/review/ (findings register and fix plan).
   (`report.py`, `build_report`), tracked git hooks + three retro guardrails, and
   a recorded sample pinned by a parity test. Reasoning core frozen; merged to
   `main` (`a685715`). Open findings are tracked in Jira (project RT).
+- POC4 Sprint 2 (determinism & replayability, RT-51): each provisional score
+  now carries a card-level `provenance` block (model, scorer_version,
+  prompt_sha256, evidence_ids), with identical keys on the available and the
+  unavailable card; an offline version-hash guard fails if the scoring prompt
+  changes without a version bump; and run-to-run variance is measured by
+  replaying fixed scorer inputs (record/replay, never a sampling parameter --
+  first measurement: zero variance over N=10). Reasoning core still frozen;
+  only `scorecard.py`, tests, and the recorded sample changed (new `variance.py`
+  is not deployed). Merged to `main` (`cf2e4ed`). Policy note published to the
+  private Confluence space. Open findings are tracked in Jira (project RT).
 
 ## POC4 UI increment (shipped)
 Front-end only, a demo for a PhD-researcher persona, not a production

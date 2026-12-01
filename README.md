@@ -23,6 +23,11 @@ frozen (see CLAUDE.md).
   breaks `/analyse`, and its scores are labelled provisional until validated.
 - The `/analyse` Report is assembled by its own module (`report.py`), pinned to
   a recorded sample by a parity test.
+- Each provisional score now records its **provenance** -- the model, the scorer
+  version, a SHA-256 fingerprint of the exact prompt (the hash only, never the
+  prompt), and the OpenAlex ids of the evidence it saw -- on both the normal and
+  the "unavailable" card. Reproducibility comes from replaying fixed inputs
+  (record/replay), not a sampling setting; the models expose none.
 
 ## Setup (about 5 minutes)
 
@@ -150,7 +155,7 @@ Anthropic credit and OpenAlex quota. CI has neither, so there they skip.
 `test_repo_hygiene.py` need no API key or NDA files (`test_loading.py`
 generates tiny PDF/DOCX files on the fly; `test_app.py` replaces the
 pipeline with a fake; `test_pipeline_offline.py` mocks the model and
-OpenAlex). CI shows 140 passed and 5 skipped. `test_rvos_poc.py` calls the
+OpenAlex). CI shows 157 passed and 6 skipped. `test_rvos_poc.py` calls the
 live Anthropic and OpenAlex APIs and needs two local NDA fixture papers: set
 their paths in `.env` as `RVOS_FIXTURE_OVERLAP` (a near-duplicate of a
 published paper) and `RVOS_FIXTURE_NOVEL` (unpublished work), relative to
